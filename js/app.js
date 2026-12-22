@@ -51,10 +51,11 @@
   /* ---------- الأداة ---------- */
   function runScan(raw, source) {
     var res = E.analyze(raw);
-    if (!res.ok) return { error: res.error };
+    if (!res.ok && !res.invalid) return { error: res.error };
     res.source = source || "لينك";
+    res.fresh = true;
     state.lastResult = res;
-    res.historyId = addHistory(res);
+    if (!res.invalid) res.historyId = addHistory(res);
     return { result: res };
   }
   function showResult(res, replace) {
@@ -88,6 +89,19 @@
   }
 
   function verdictHtml(res) {
+    if (res.invalid) {
+      return '<div class="verdict invalid"><div class="verdict-inner">' +
+        '<span class="verdict-label">مش لينك صالح</span>' +
+        "<h1>اللينك ده مش صالح</h1>" +
+        '<p class="summary">سبب المشكلة: <strong>' + esc(res.hostDetail || res.error || "") + "</strong></p>" +
+        '<p class="small" style="margin:10px 0 0">اسم الدومين مكتوب بشكل مش ممكن يكون موجود أصلًا، فمفيش تحليل ولا فحص سمعة اتعمل عليه — ' +
+        "الدرجة 0 من 100 لأن اللينك نفسه مش صالح، مش لأنه آمن.</p>" +
+        '<div class="url-box mono" style="margin-top:14px">' + esc(res.analyzedUrl || res.input) + "</div>" +
+        '<div class="row" style="margin-top:18px">' +
+        '<button class="btn" type="button" id="againBtn">افحص لينك تاني</button>' +
+        '<a class="btn ghost" href="#/how">ليه اللينك ده مش صالح؟</a>' +
+        "</div></div></div>";
+    }
     var lc = levelClass(res.level);
     return '<div class="verdict ' + lc + '"><div class="verdict-inner">' +
       '<div class="verdict-top">' +
@@ -103,7 +117,7 @@
 
   function limitsHtml() {
     return '<div class="note"><p><strong>اللي الفحص المحلي ده ما شافهوش:</strong> إحنا ما فتحناش اللينك، ما تبعناش التحويلات، وما فحصنا الملفات. ' +
-      "الفحص المحلي بيتم في متصفحك من غير أي طلب شبكة. " +
+      "التحقق من وجود الدومين بيسأل Cloudflare DNS وسجل RDAP عن اسم الدومين بس. " +
       "سمعة اللينك (لو دوست عليها) بتيجي من VirusTotal، وهي رأي محركات فيروسات في اللينك — مش شكل الموقع ولا نيته. " +
       "يعني ممكن يكون لينك شكله عادي وموقعه نفسه مخترق، أو لينك مختصر مخبّي وجهة وحشة.</p>" +
       '<p class="small">التفاصيل الكاملة: <a href="#/how">إزاي بنفحص</a></p></div>';
@@ -200,8 +214,10 @@
         "<b>لسه مفيش لينك اتفحص</b><span class=\"small\">اكتب لينك في الرئيسية أو افحص كود QR، والنتيجة هتظهر هنا.</span>" +
         '<div style="margin-top:14px"><a class="btn small" href="#/">افحص لينك</a></div></div>';
     }
+    if (res.invalid) return verdictHtml(res);
     var lc = levelClass(res.level);
     return verdictHtml(res) +
+      '<div id="domainBox" style="margin-top:16px"></div>' +
       '<div id="repBox" style="margin-top:16px"></div>' +
       '<div class="card" style="margin-top:16px">' +
       '<div class="eyebrow">اللينك اللي اتحلل حرفيًا</div>' +
@@ -235,6 +251,31 @@
       '<a class="btn ghost" href="#/history">السجل</a>' +
       (res.historyId ? '<button class="btn ghost" type="button" id="delBtn" data-id="' + esc(res.historyId) + '">احذف من السجل</button>' : "") +
       "</div>";
+  }
+
+  function applyDomainVerdict(r) {
+    var v = document.querySelector(".verdict");
+    if (!v || !r) return;
+    var lbl = v.querySelector(".verdict-label");
+    var h1 = v.querySelector("h1");
+    var sum = v.querySelector(".summary");
+    var gauge = v.querySelector(".gauge");
+    var gspan = gauge ? gauge.querySelector("span") : null;
+    if (r.registered === false) {
+      v.classList.remove("low", "mid");
+      v.classList.add("high");
+      if (lbl) lbl.textContent = "الدومين مش مسجل";
+      if (h1) h1.textContent = "الدومين ده مش مسجل — متفتحش اللينك";
+      if (sum) sum.textContent = "سجل التسجيل (RDAP) بيقول إن اسم الدومين ده مش متسجل خالص، فمفيش موقع حقيقي ممكن يكون وراه. الفحص المحلي لشكل اللينك مبقاش هو المهم هنا.";
+      if (gauge) gauge.style.setProperty("--v", "100");
+      if (gspan) gspan.innerHTML = "100<small>من 100</small>";
+    } else if (r.registered === true && r.dns && r.dns.status === 3) {
+      v.classList.remove("low");
+      v.classList.add("mid");
+      if (lbl) lbl.textContent = "الدومين مش بيرد";
+      if (h1) h1.textContent = "الدومين مسجل بس مش شغال دلوقتي";
+      if (sum) sum.textContent = "الاسم متسجل، لكن مفيش سجل DNS بيرد عليه (NXDOMAIN). لينك على دومين مش شغال مش هيفتحلك حاجة حقيقية — وممكن يكون جديد أو متوقف.";
+    }
   }
 
   /* ---------- الراوتر ---------- */
@@ -332,8 +373,14 @@
       del.textContent = "اتحذف ✓";
       del.disabled = true;
     });
-    if (route.path === "/result" && state.lastResult && window.EfhasReputation) {
-      window.EfhasReputation.mount(state.lastResult.analyzedUrl);
+    if (route.path === "/result" && state.lastResult) {
+      var r0 = state.lastResult;
+      if (!r0.invalid) {
+        var autoDomain = !!r0.fresh && !r0.isIp;
+        if (window.EfhasDomain) window.EfhasDomain.mount(r0.registrable, { auto: autoDomain, onResult: applyDomainVerdict });
+        r0.fresh = false;
+        if (window.EfhasReputation) window.EfhasReputation.mount(r0.analyzedUrl);
+      }
     }
     if (route.path === "/qr") window.EfhasViews.bindQr(state, runScan, showResult, showMsg);
     if (route.path === "/history") window.EfhasViews.bindHistory(state, render);

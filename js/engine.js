@@ -31,6 +31,36 @@
     return last2;
   }
 
+  // التحقق من صحة اسم المضيف قبل أي تحليل.
+  // بيرجع null لو سليم، أو {code, detail} لو مش صالح.
+  function validateHost(host) {
+    if (!host) return { code: "empty", detail: "مفيش اسم دومين في اللينك." };
+    var h = host;
+    if (h.length > 253) return { code: "too_long", detail: "اسم المضيف أطول من 253 حرف، وده مش ممكن يكون دومين حقيقي." };
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return null;      // IPv4
+    if (h.charAt(0) === "[") return null;                     // IPv6
+    if (h.indexOf("..") !== -1) return { code: "double_dot", detail: "فيه نقطتين ورا بعض في اسم الدومين — ده مش اسم دومين صالح." };
+    if (h.charAt(0) === "." || h.charAt(h.length - 1) === ".") return { code: "edge_dot", detail: "اسم الدومين بيبدأ أو بينتهي بنقطة." };
+    var labels = h.split(".");
+    if (labels.length < 2) return { code: "no_tld", detail: "مفيش امتداد بعد النقطة (زي .com أو .eg)." };
+    for (var i = 0; i < labels.length; i++) {
+      var L = labels[i];
+      if (!L) return { code: "empty_label", detail: "فيه جزء فاضي بين نقطتين في اسم الدومين." };
+      if (L.length > 63) return { code: "label_long", detail: "جزء من اسم الدومين أطول من 63 حرف، وده مخالف لقواعد الـDNS." };
+      if (!/^[a-z0-9\u00a1-\uffff-]+$/i.test(L)) return { code: "bad_char", detail: "فيه حروف أو رموز مش مسموحة في اسم الدومين (زي المسافات أو الشرطة المائلة)." };
+      if (L.charAt(0) === "-" || L.charAt(L.length - 1) === "-") return { code: "edge_hyphen", detail: "فيه جزء من الدومين بيبدأ أو بينتهي بشرطة (-)." };
+      if (/^xn--/i.test(L)) {
+        var dec = punyDecode(L.slice(4));
+        if (!dec) return { code: "bad_punycode", detail: "الدومين مكتوب بترميز xn-- مش سليم." };
+      }
+    }
+    var tld = labels[labels.length - 1];
+    if (!/^([a-z]{2,63}|xn--[a-z0-9-]{2,59})$/i.test(tld)) {
+      return { code: "bad_tld", detail: "الجزء الأخير بعد النقطة مش امتداد حقيقي (لازم حروف بس)." };
+    }
+    return null;
+  }
+
   function levenshtein(a, b) {
     a = a || ""; b = b || "";
     if (a === b) return 0;
@@ -272,6 +302,16 @@
     }
   };
 
+  function hostFromRaw(str) {
+    var t = String(str || "").trim();
+    t = t.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+    t = t.split(/[/?#]/)[0];
+    var at = t.lastIndexOf("@");
+    if (at !== -1) t = t.slice(at + 1);
+    t = t.replace(/:\d+$/, "");
+    return t;
+  }
+
   function push(list, id, title, detail, fix) {
     var meta = RULES[id] || {};
     list.push({
@@ -297,9 +337,48 @@
     if (p.kind === "text") return { ok: false, error: "ده مش شكل لينك. اكتب حاجة زي example.com أو https://example.com", input: input };
     if (p.kind === "email") return { ok: false, error: "ده إيميل مش لينك. لو عايز تفحص لينك، خد الجزء اللي بعد @.", input: input };
     if (p.kind === "other-scheme") return { ok: false, error: "ده مش لينك ويب (tel/mailto/sms). الأداة بتفحص لينكات http و https بس.", input: input };
-    if (p.kind === "invalid" || !p.url) return { ok: false, error: "مش قادرين نقرا اللينك ده كـURL صحيح. راجع إنه مكتوب كامل.", input: input };
+    if (p.kind === "invalid" || !p.url) {
+      var rawHost = hostFromRaw(input);
+      var rawProblem = rawHost ? validateHost(rawHost) : null;
+      if (rawProblem) {
+        return {
+          ok: false,
+          invalid: true,
+          input: input,
+          error: "اللينك ده مش صالح: " + rawProblem.detail,
+          hostDetail: rawProblem.detail,
+          hostCode: rawProblem.code,
+          rawHost: rawHost,
+          analyzedUrl: input,
+          score: 0,
+          level: "invalid",
+          levelLabel: "مش لينك صالح",
+          headline: "اللينك ده مش صالح",
+          summary: "الدومين اللي في اللينك مكتوب بشكل مش ممكن يكون موجود أصلًا، فمفيش أي تحليل اتعمل عليه."
+        };
+      }
+      return { ok: false, error: "مش قادرين نقرا اللينك ده كـURL صحيح. راجع إنه مكتوب كامل.", input: input };
+    }
 
     var u = p.url;
+    var hostProblem = validateHost(u.hostname || "");
+    if (hostProblem) {
+      return {
+        ok: false,
+        invalid: true,
+        input: input,
+        error: "اللينك ده مش صالح: " + hostProblem.detail,
+        hostDetail: hostProblem.detail,
+        hostCode: hostProblem.code,
+        rawHost: u.hostname || "",
+        analyzedUrl: u.href,
+        score: 0,
+        level: "invalid",
+        levelLabel: "مش لينك صالح",
+        headline: "اللينك ده مش صالح",
+        summary: "الدومين اللي في اللينك مكتوب بشكل مش ممكن يكون موجود أصلًا، فمفيش أي تحليل اتعمل عليه."
+      };
+    }
     var scheme = (u.protocol || "").replace(":", "").toLowerCase();
     var isHttps = scheme === "https";
     var host = u.hostname.toLowerCase();
@@ -522,7 +601,7 @@
     };
   }
 
-  var api = { analyze: analyze, RULES: RULES, classify: classify, registrableDomain: registrableDomain, levenshtein: levenshtein, decodeHost: decodeHost, SHORTENERS: SHORTENERS, BAD_TLDS: BAD_TLDS };
+  var api = { analyze: analyze, validateHost: validateHost, RULES: RULES, classify: classify, registrableDomain: registrableDomain, levenshtein: levenshtein, decodeHost: decodeHost, SHORTENERS: SHORTENERS, BAD_TLDS: BAD_TLDS };
   root.EfhasEngine = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

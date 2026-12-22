@@ -66,6 +66,93 @@ function base64url(input) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+
+/* ---------- التحقق من وجود الدومين ---------- */
+const DOMAIN_RE = /^(?=.{1,253}$)(?!-)([a-z0-9\u00a1-\uffff-]{1,63}(?<!-)\.)+([a-z]{2,63}|xn--[a-z0-9-]{2,59})$/i;
+
+let domainBucket = { start: 0, count: 0 };
+const DOMAIN_LIMIT_PER_MINUTE = 30;
+
+function takeDomainToken() {
+  const minute = Math.floor(Date.now() / 60000);
+  if (domainBucket.start !== minute) domainBucket = { start: minute, count: 0 };
+  if (domainBucket.count >= DOMAIN_LIMIT_PER_MINUTE) return false;
+  domainBucket.count += 1;
+  return true;
+}
+
+function registrarOf(j) {
+  try {
+    const ents = (j && j.entities) || [];
+    for (const e of ents) {
+      if ((e.roles || []).indexOf("registrar") === -1) continue;
+      const v = e.vcardArray;
+      if (v && v[1]) for (const f of v[1]) if (f[0] === "fn") return f[3];
+    }
+  } catch (e) {}
+  return null;
+}
+
+function createdOf(j) {
+  try {
+    for (const ev of (j && j.events) || []) if (ev.eventAction === "registration") return ev.eventDate;
+  } catch (e) {}
+  return null;
+}
+
+async function domainCheck(domain, cors) {
+  if (!DOMAIN_RE.test(domain) || domain.length > 253) {
+    return jsonResponse({ ok: false, error: "bad_domain", message: "اسم الدومين مش صالح." }, 400, cors);
+  }
+  if (!takeDomainToken()) {
+    return jsonResponse({ ok: false, error: "rate_limited", retry_after_seconds: 60 }, 429, Object.assign({}, cors, { "retry-after": "60" }));
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request("https://efhas-vt.internal/domain/" + encodeURIComponent(domain), { method: "GET" });
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const body = await cached.text();
+    return new Response(body, {
+      status: 200,
+      headers: Object.assign({}, cors, { "content-type": "application/json; charset=utf-8", "x-efhas-cache": "hit" })
+    });
+  }
+
+  // DNS عبر Cloudflare DoH (مجاني، بدون مفتاح)
+  let dns = null;
+  try {
+    const r = await fetch("https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(domain) + "&type=A", {
+      headers: { accept: "application/dns-json" }
+    });
+    if (r.ok) {
+      const j = await r.json();
+      dns = { status: j.Status, answers: (j.Answer || []).map((a) => a.data).slice(0, 4) };
+    }
+  } catch (e) { dns = null; }
+
+  // RDAP للتأكيد (مجاني، بدون مفتاح). 404 = مش مسجل.
+  let registered = null, rdap = null;
+  try {
+    const r2 = await fetch("https://rdap.org/domain/" + encodeURIComponent(domain), {
+      headers: { accept: "application/rdap+json" },
+      redirect: "follow"
+    });
+    if (r2.status === 404) { registered = false; rdap = { status: 404 }; }
+    else if (r2.ok) {
+      let j2 = null;
+      try { j2 = await r2.json(); } catch (e) { j2 = null; }
+      registered = true;
+      rdap = { status: r2.status, registrar: registrarOf(j2), created: createdOf(j2) };
+    } else { rdap = { status: r2.status }; }
+  } catch (e) { rdap = null; }
+
+  const body = { ok: true, domain, registered, dns, rdap, checked_at: new Date().toISOString() };
+  const res = jsonResponse(body, 200, Object.assign({}, cors, { "cache-control": "public, max-age=21600" }));
+  try { await cache.put(cacheKey, res.clone()); } catch (e) {}
+  return res;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const reqUrl = new URL(request.url);
@@ -81,8 +168,14 @@ export default {
     if (origin && ALLOWED_ORIGINS.indexOf(origin) === -1) {
       return jsonResponse({ ok: false, error: "origin_not_allowed" }, 403, cors);
     }
-    if (reqUrl.pathname !== "/" && reqUrl.pathname !== "/check") {
+    if (reqUrl.pathname !== "/" && reqUrl.pathname !== "/check" && reqUrl.pathname !== "/domain") {
       return jsonResponse({ ok: false, error: "not_found" }, 404, cors);
+    }
+
+    // ===== التحقق من وجود الدومين (DNS + RDAP) =====
+    const wantDomain = (reqUrl.searchParams.get("domain") || "").trim().toLowerCase();
+    if (wantDomain) {
+      return domainCheck(wantDomain, cors);
     }
 
     const target = (reqUrl.searchParams.get("url") || "").trim();

@@ -349,3 +349,18 @@ details.card .answer{padding:0 20px 18px;color:var(--ink-2);font-size:14.5px}
 .rep-stat.warn .rep-num { color: #b8791a; }
 .rep-stale { color: #b8791a; font-weight: 700; }
 @media (max-width: 560px) { .rep-stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* نتيجة «مش لينك صالح» + كارت التحقق من الدومين */
+.verdict.invalid::before{background:var(--high)}
+.verdict.invalid .verdict-label{background:var(--high-bg);color:var(--high);border-color:var(--high-line)}
+.verdict.invalid h1{margin-top:8px}
+.domain-card{border-inline-start:4px solid var(--line-2)}
+.domain-card.good{border-inline-start-color:var(--low)}
+.domain-card.warn{border-inline-start-color:var(--mid)}
+.domain-card.bad{border-inline-start-color:var(--high)}
+.domain-card.unknown{border-inline-start-color:var(--line-2)}
+.domain-head{font-size:17px;font-weight:700;margin:2px 0 0}
+.domain-head.good{color:var(--low)}
+.domain-head.warn{color:var(--mid)}
+.domain-head.bad{color:var(--high)}
+.domain-head.unknown{color:var(--ink-2)}
