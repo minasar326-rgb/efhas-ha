@@ -189,7 +189,7 @@
       "<dt>الدومين الأساسي</dt><dd class=\"mono\">" + esc(res.registrable) + "</dd>" +
       "<dt>المضيف (host)</dt><dd class=\"mono\">" + esc(res.host) + "</dd>" +
       (res.decodedHost !== res.host ? "<dt>بعد فك الترميز</dt><dd class=\"mono\">" + esc(res.decodedHost) + "</dd>" : "") +
-      "<dt>البروتوكول</dt><dd class=\"mono\">" + esc(res.scheme) + "</dd>" +
+      "<dt>البروتوكول</dt><dd class=\"mono\">" + esc(res.scheme) + (res.schemeAssumed ? " (افتراضي — اللينك مكتوب من غير بروتوكول)" : "") + "</dd>" +
       "<dt>الامتداد</dt><dd class=\"mono\">." + esc(res.tld) + "</dd>" +
       "<dt>عدد الـsubdomains</dt><dd>" + res.subCount + "</dd>" +
       "<dt>طول اللينك</dt><dd>" + res.length + " حرف</dd>" +

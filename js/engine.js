@@ -254,10 +254,14 @@
     }
 
     // 7) HTTPS
-    if (!isHttps) {
-      push(reasons, "mid", 12, "اللينك مش https",
-        "الاتصال بالموقع ده مش مشفّر (أو اللينك مكتوب من غير https). أي بيانات تكتبها ممكن تكون مكشوفة على الشبكة.",
+    if (!isHttps && p.explicitScheme) {
+      push(reasons, "mid", 12, "اللينك مكتوب بـ http مش https",
+        "اللينك نفسه بيقول إن الاتصال غير مشفّر. أي بيانات تكتبها على الموقع ده ممكن تكون مكشوفة على الشبكة.",
         "متدخلش بيانات أو كلمات سر على موقع مش https.");
+    } else if (!isHttps) {
+      push(reasons, "low", 6, "اللينك مكتوب من غير بروتوكول",
+        "إحنا حللناه على أساس http عشان نقدر نقراه، لكن ده مش معناه إن الموقع مش بيدعم https — الأداة مش بتفتح اللينك عشان تتأكد.",
+        "الأفضل تكتب اللينك كامل بـhttps:// قبل ما تفتحه.");
     } else {
       positives.push("اللينك https — الاتصال مشفّر (وده مش معناه إن الموقع نفسه أمين)");
     }
@@ -339,6 +343,7 @@
       registrable: registrable,
       tld: tld,
       scheme: scheme,
+      schemeAssumed: !p.explicitScheme,
       isHttps: isHttps,
       subCount: subCount,
       length: totalLen,
