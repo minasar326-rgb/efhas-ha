@@ -16,8 +16,9 @@
       '<div class="grid two">' +
       '<div class="card"><h3 style="margin-top:0">من صورة على الجهاز</h3>' +
       '<div class="drop" id="qrDrop" tabindex="0" role="button" aria-label="اختر صورة كود QR">' +
-      "<p style=\"margin:0 0 6px\"><strong>اختار صورة الكود</strong></p>" +
-      '<p class="small" style="margin:0">أو اسحب الصورة وارميها هنا (PNG / JPG)</p>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20v.01"/></svg>' +
+      "<p style=\"margin:0 0 4px\"><strong>اختار صورة الكود</strong></p>" +
+      '<p class="small" style="margin:0">أو اسحب الصورة وارميها هنا — PNG أو JPG</p>' +
       '<input type="file" id="qrFile" accept="image/*" hidden />' +
       "</div>" +
       '<div class="form-msg err" id="qrMsg"></div>' +
@@ -220,7 +221,9 @@
     var head = "<h1>السجل</h1>" +
       '<p class="lead">كل الفحوصات اللي عملتها، محفوظة في متصفحك بس. مفيش حاجة منها بتطلع من جهازك، وبتتحذف من هنا في أي وقت.</p>';
     if (!list.length) {
-      return head + '<div class="empty">لسه مفيش فحوصات. <br><a class="btn small" style="margin-top:10px" href="#/">ابدأ بفحص لينك</a></div>';
+      return head + '<div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></div>' +
+        "<b>لسه مفيش فحوصات</b><span class=\"small\">أول لينك تفحصه هيظهر هنا، على جهازك بس.</span>" +
+        '<div style="margin-top:14px"><a class="btn small" href="#/">افحص لينك</a></div></div>';
     }
     var items = list.map(function (h) {
       return '<div class="hist-item"><div class="hist-main">' +
@@ -364,8 +367,7 @@
     return "<h1>الأسئلة الشائعة</h1>" +
       '<p class="lead">إجابات مباشرة، من غير مبالغة.</p>' +
       qa.map(function (x) {
-        return "<details class=\"card\" style=\"padding:0\"><summary style=\"cursor:pointer;padding:16px 20px;font-weight:700\">" + esc(x[0]) + "</summary>" +
-          '<p style="padding:0 20px 18px;margin:0;color:var(--ink-2)">' + esc(x[1]) + "</p></details>";
+        return "<details class=\"card\"><summary>" + esc(x[0]) + '</summary><div class="answer">' + esc(x[1]) + "</div></details>";
       }).join("") +
       '<p style="margin-top:18px" class="small">سؤال مش موجود؟ الأداة مش بتجمع بيانات، فمفيش نموذج تواصل — بس تقدر تشوف <a href="#/how">إزاي بنفحص</a>.</p>';
   };

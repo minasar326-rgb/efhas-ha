@@ -66,35 +66,41 @@
   function levelClass(l) { return l === "high" ? "high" : (l === "mid" ? "mid" : "low"); }
   function reasonsHtml(res) {
     if (!res.reasons.length) {
-      return '<div class="empty">مفيش أي مؤشر خطر في شكل اللينك. <br><span class="small">وده مش معناه إنه آمن — الفحص على الشكل بس.</span></div>';
+      return '<div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+        "<b>مفيش أي مؤشر خطر في شكل اللينك</b>" +
+        '<span class="small">وده مش معناه إنه آمن — الفحص على الشكل بس.</span></div>';
     }
     var order = { high: 0, mid: 1, low: 2 };
     var list = res.reasons.slice().sort(function (a, b) { return order[a.sev] - order[b.sev]; });
     return list.map(function (r) {
       var tagText = r.sev === "high" ? "مؤشر قوي" : (r.sev === "mid" ? "مؤشر متوسط" : "ملاحظة");
       var src = (r.sources && r.sources.length)
-        ? "المصدر: " + r.sources.map(function (x) {
+        ? r.sources.map(function (x) {
             return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.label) + "</a>";
           }).join(" · ")
         : "مفيش مصدر مباشر للقاعدة دي — اجتهاد فريق المشروع";
-      return '<div class="reason"><div class="reason-head"><span class="tag ' + r.sev + '">' + tagText + "</span>" +
+      return '<div class="reason sev-' + r.sev + '"><div class="reason-head"><span class="tag ' + r.sev + '">' + tagText + "</span>" +
         "<div><h3>" + esc(r.title) + "</h3><p>" + esc(r.detail) + "</p>" +
         (r.fix ? '<p class="fix">إيه اللي تعمله: ' + esc(r.fix) + "</p>" : "") +
-        '<p class="fix">' + src + " · الوزن: " + r.weight + " (اجتهادي)</p>" +
+        '<p class="src">المصدر: ' + src + " · الوزن: " + r.weight + " (اجتهادي)</p>" +
         "</div></div></div>";
     }).join("");
   }
+
   function verdictHtml(res) {
     var lc = levelClass(res.level);
-    return '<div class="verdict ' + lc + '">' +
+    return '<div class="verdict ' + lc + '"><div class="verdict-inner">' +
       '<div class="verdict-top">' +
-      '<div class="gauge" style="--v:' + res.score + '"><span>' + res.score + "</span></div>" +
-      "<div><div class=\"verdict-label\">" + esc(res.levelLabel) + "</div><h1>" + esc(res.headline) + "</h1>" +
-      '<p class="small" style="margin:0">درجة الخطر: ' + res.score + " من 100 (مجموع أوزان المؤشرات اللي ظهرت)</p></div>" +
-      "</div>" +
-      '<p style="margin:14px 0 0">' + esc(res.summary) + "</p>" +
-      "</div>";
+      '<div class="gauge" style="--v:' + res.score + '"><span>' + res.score + "<small>من 100</small></span></div>" +
+      '<div class="verdict-copy">' +
+      '<span class="verdict-label">' + esc(res.levelLabel) + "</span>" +
+      "<h1>" + esc(res.headline) + "</h1>" +
+      '<p class="score-line">الدرجة = مجموع أوزان القواعد اللي ظهرت، مش احتمال.</p>' +
+      "</div></div>" +
+      '<p class="summary">' + esc(res.summary) + "</p>" +
+      "</div></div>";
   }
+
   function limitsHtml() {
     return '<div class="note"><p><strong>اللي الفحص ده ما شافهوش:</strong> الأداة ما فتحتش اللينك، ما تبعتش التحويلات، ما سألتش أي قاعدة بيانات للسمعة، وما فحصتش الملفات. ' +
       "يعني ممكن يكون لينك شكلعادي وموقعه نفسه مخترق، أو لينك مختصر مخبّي وجهة وحشة.</p>" +
@@ -115,36 +121,38 @@
   function viewHome() {
     return '<section class="hero">' +
       '<div class="eyebrow">هاكاثون صناع المستقبل الرقمي</div>' +
-      "<h1>قبل ما تدوس على لينك… افحصه</h1>" +
-      '<p class="lead">الصق لينك أو امسح كود QR، والأداة تقرا شكله وتقولك مؤشرات الخطر اللي فيه وليه. ' +
+      "<h1>قبل ما تدوس على لينك، افحصه</h1>" +
+      '<p class="lead">الصق لينك أو امسح كود QR، والأداة تقرا شكل اللينك وتقولك مؤشرات الخطر اللي فيه وليه. ' +
       "الفحص كله في متصفحك، ومفيش أي بيانات بتطلع من جهازك.</p>" +
-      '<form id="homeForm" class="scan-form" novalidate>' +
-      '<label class="sr-only" for="homeUrl" style="position:absolute;inset-inline-start:-9999px">اللينك</label>' +
-      '<input class="input" id="homeUrl" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com أو fawry-verify.top" />' +
-      '<button class="btn" type="submit">افحص</button>' +
-      '<button class="btn ghost" type="button" id="homeQr">امسح كود QR</button>' +
-      "</form>" +
+      '<form id="homeForm" novalidate>' +
+      '<div class="scanbar">' +
+      '<label for="homeUrl" style="position:absolute;inset-inline-start:-9999px">اللينك</label>' +
+      '<input class="input" id="homeUrl" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com" />' +
+      '<button class="btn" type="submit">افحص اللينك</button>' +
+      '<button class="btn ghost" type="button" id="homeQr">كود QR</button>' +
+      "</div></form>" +
       '<div class="form-msg err" id="homeMsg"></div>' +
-      '<div class="quick"><span class="small">جرّب مثال:</span>' +
-      '<button type="button" data-try="https://www.fawry.com">fawry.com (رسمي)</button>' +
+      '<div class="quick"><span class="lbl">جرّب:</span>' +
+      '<button type="button" data-try="https://www.fawry.com">fawry.com</button>' +
       '<button type="button" data-try="https://fawry-verify.top/login">fawry-verify.top</button>' +
       '<button type="button" data-try="http://arnazon.com/account">arnazon.com</button>' +
-      '<button type="button" data-try="https://bit.ly/3xample">bit.ly/…</button>' +
+      '<button type="button" data-try="https://bit.ly/3xample">bit.ly</button>' +
+      "</div>" +
+      '<p class="trustline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>' +
+      "مفيش سيرفر ومفيش تتبّع — الكود نفسه مفتوح ومتاح للمراجعة.</p>" +
+      '<div class="steps-strip">' +
+      "<div><b>١. بنقرا اللينك</b><span>بنستخرج الدومين الحقيقي من غير ما نفتح اللينك، وبنفك أي ترميز مخفي زي punycode.</span></div>" +
+      "<div><b>٢. بنطبّق قواعد موثقة</b><span>تقليد خدمات مصرية، حروف متشابهة، IP بدل دومين، اختصارات، امتدادات مشبوهة — كل قاعدة بمصدرها.</span></div>" +
+      "<div><b>٣. بنقولك ليه</b><span>كل مؤشر بيظهر بالمصري مع مصدره ووزنه، وجنبه اللي الأداة ما بتعرفوش.</span></div>" +
       "</div></section>" +
 
-      '<div class="grid three" style="margin-top:18px">' +
-      '<div class="card"><h3 style="margin-top:0">١. بنقرا اللينك</h3><p class="small">بنستخرج الدومين الحقيقي من غير ما نفتح اللينك، وبنفك أي ترميز مخفي زي punycode.</p></div>' +
-      '<div class="card"><h3 style="margin-top:0">٢. بنطبّق قواعد</h3><p class="small">تقليد أسماء خدمات مصرية، حروف متشابهة، IP بدل دومين، اختصارات، امتدادات مشبوهة، وأكتر.</p></div>' +
-      '<div class="card"><h3 style="margin-top:0">٣. بنقولك ليه</h3><p class="small">كل مؤشر بيظهر بمصري بسيط، مع اللي الأداة ما بتعرفوش.</p></div>' +
+      '<div class="grid two" style="margin-top:16px">' +
+      '<a class="tile" href="#/qr"><b>عندك كود QR؟</b><span>ارفع صورة الكود أو استخدم الكاميرا، وهنعرض اللينك اللي جواه قبل أي تحليل.</span></a>' +
+      '<a class="tile" href="#/history"><b>آخر اللي فحصته</b><span>سجل محلي على جهازك بس — بيتحذف في أي وقت.</span></a>' +
       "</div>" +
 
-      '<div class="note" style="margin-top:18px"><p><strong>بصراحة:</strong> دي أداة قواعد ثابتة (rules) — مش ذكاء اصطناعي، ومش بتكشف كل النصب. ' +
-      'بتحلل شكل اللينك بس، والحكم النهائي ليك.</p><p class="small"><a href="#/how">إزاي بنفحص بالتفصيل</a> · <a href="#/faq">أسئلة شائعة</a></p></div>' +
-
-      '<div class="grid two" style="margin-top:18px">' +
-      '<a class="card" href="#/qr" style="text-decoration:none;color:inherit"><h3 style="margin-top:0">عندك كود QR؟</h3><p class="small">ارفع صورة الكود أو استخدم الكاميرا، وهنعرض اللينك اللي جواه قبل أي تحليل.</p></a>' +
-      '<a class="card" href="#/history" style="text-decoration:none;color:inherit"><h3 style="margin-top:0">آخر اللي فحصته</h3><p class="small">سجل محلي على جهازك بس — بيتحذف في أي وقت.</p></a>' +
-      "</div>";
+      '<div class="note" style="margin-top:16px"><p><strong>بصراحة:</strong> دي أداة قواعد ثابتة (rules) — مش ذكاء اصطناعي، ومش بتكشف كل النصب. ' +
+      'بتحلل شكل اللينك بس، والحكم النهائي ليك. <a href="#/how">المنهجية والمصادر كاملة</a>.</p></div>';
   }
 
   /* ---------- 2) الفحص ---------- */
@@ -184,7 +192,10 @@
       }
     }
     if (!res) {
-      return "<h1>مفيش نتيجة</h1><p class=\"lead\">لسه مفيش لينك اتفحص. ابدأ من <a href=\"#/\">الرئيسية</a>.</p>";
+      return "<h1>مفيش نتيجة</h1>" +
+        '<div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>' +
+        "<b>لسه مفيش لينك اتفحص</b><span class=\"small\">اكتب لينك في الرئيسية أو افحص كود QR، والنتيجة هتظهر هنا.</span>" +
+        '<div style="margin-top:14px"><a class="btn small" href="#/">افحص لينك</a></div></div>';
     }
     var lc = levelClass(res.level);
     return verdictHtml(res) +

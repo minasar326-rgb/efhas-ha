@@ -7,6 +7,7 @@
 <meta name="description" content="أداة عربية تفحص لينك أو كود QR وتقولك مؤشرات الخطر اللي فيها وليه، بصدق كامل عن حدود الفحص." />
 <meta name="theme-color" content="#0c2231" />
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/fonts/fonts.css" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +22,10 @@
       <span class="brand-name">افحصها</span>
       <span class="brand-tag">فاحص اللينك والـQR</span>
     </a>
-    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">القائمة</button>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      القائمة
+    </button>
     <nav class="site-nav" id="siteNav" aria-label="أقسام الموقع">
       <a href="#/" data-route="/">الرئيسية</a>
       <a href="#/scan" data-route="/scan">الفحص</a>
@@ -41,9 +45,34 @@
 
 <footer class="site-foot">
   <div class="wrap">
-    <p class="foot-strong">افحصها بتحلل شكل اللينك بس. مش بتفتحه، ومش بتقول إنه آمن.</p>
-    <p>الفحص كله في متصفحك. مفيش بيانات بتتبعت لأي سيرفر.</p>
-    <p class="foot-links"><a href="#/how">إزاي بنفحص</a> · <a href="#/privacy">الخصوصية</a> · <a href="#/about">عن المشروع</a></p>
+    <div class="foot-grid">
+      <div>
+        <b>افحصها</b>
+        <p>فاحص لينكات وأكواد QR بيشتغل بالكامل في متصفحك: بيقرا شكل اللينك ويقولك مؤشرات الخطر اللي فيه وليه، وبهامش صريح عن حدوده.</p>
+      </div>
+      <div>
+        <b>الموقع</b>
+        <ul>
+          <li><a href="#/how">إزاي بنفحص</a></li>
+          <li><a href="#/brands">الخدمات اللي بنقارن بيها</a></li>
+          <li><a href="#/privacy">الخصوصية</a></li>
+          <li><a href="#/about">عن المشروع</a></li>
+        </ul>
+      </div>
+      <div>
+        <b>المصادر</b>
+        <ul>
+          <li><a href="https://www.ic3.gov/PSA/2022/PSA220118" target="_blank" rel="noopener noreferrer">FBI IC3 — PSA 220118</a></li>
+          <li><a href="https://apwg.org/trendsreports/" target="_blank" rel="noopener noreferrer">APWG Trends</a></li>
+          <li><a href="https://www.unicode.org/reports/tr39/" target="_blank" rel="noopener noreferrer">Unicode UTS #39</a></li>
+          <li><a href="https://www.rfc-editor.org/rfc/rfc3492" target="_blank" rel="noopener noreferrer">RFC 3492 — Punycode</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-note">
+      <span>بتحلل شكل اللينك بس — مش بتفتحه، ومش بتقول إنه آمن.</span>
+      <span>مفيش بيانات بتتبعت لأي سيرفر.</span>
+    </div>
   </div>
 </footer>
 
