@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>افحصها — فاحص اللينكات وأكواد QR</title>
+<meta name="description" content="أداة عربية تفحص لينك أو كود QR وتقولك مؤشرات الخطر اللي فيها وليه، بصدق كامل عن حدود الفحص." />
+<meta name="theme-color" content="#0c2231" />
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<a class="skip" href="#app">تخطَّ إلى المحتوى</a>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="#/" aria-label="افحصها — الرئيسية">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M16 2.5 27 6.6v8.2c0 7.2-4.6 12.6-11 14.7-6.4-2.1-11-7.5-11-14.7V6.6L16 2.5Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M10.6 16.2l3.6 3.6 7-7.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">افحصها</span>
+      <span class="brand-tag">فاحص اللينك والـQR</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">القائمة</button>
+    <nav class="site-nav" id="siteNav" aria-label="أقسام الموقع">
+      <a href="#/" data-route="/">الرئيسية</a>
+      <a href="#/scan" data-route="/scan">الفحص</a>
+      <a href="#/qr" data-route="/qr">كود QR</a>
+      <a href="#/history" data-route="/history">السجل</a>
+      <a href="#/how" data-route="/how">إزاي بنفحص</a>
+      <a href="#/learn" data-route="/learn">تعلّم</a>
+      <a href="#/faq" data-route="/faq">الأسئلة</a>
+      <a href="#/brands" data-route="/brands">الخدمات</a>
+      <a href="#/privacy" data-route="/privacy">الخصوصية</a>
+      <a href="#/about" data-route="/about">عن المشروع</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app" class="wrap" tabindex="-1"></main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p class="foot-strong">افحصها بتحلل شكل اللينك بس. مش بتفتحه، ومش بتقول إنه آمن.</p>
+    <p>الفحص كله في متصفحك. مفيش بيانات بتتبعت لأي سيرفر.</p>
+    <p class="foot-links"><a href="#/how">إزاي بنفحص</a> · <a href="#/privacy">الخصوصية</a> · <a href="#/about">عن المشروع</a></p>
+  </div>
+</footer>
+
+<script src="vendor/jsQR.js"></script>
+<script src="js/brands.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
