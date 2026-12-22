@@ -72,9 +72,15 @@
     var list = res.reasons.slice().sort(function (a, b) { return order[a.sev] - order[b.sev]; });
     return list.map(function (r) {
       var tagText = r.sev === "high" ? "مؤشر قوي" : (r.sev === "mid" ? "مؤشر متوسط" : "ملاحظة");
+      var src = (r.sources && r.sources.length)
+        ? "المصدر: " + r.sources.map(function (x) {
+            return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.label) + "</a>";
+          }).join(" · ")
+        : "مفيش مصدر مباشر للقاعدة دي — اجتهاد فريق المشروع";
       return '<div class="reason"><div class="reason-head"><span class="tag ' + r.sev + '">' + tagText + "</span>" +
         "<div><h3>" + esc(r.title) + "</h3><p>" + esc(r.detail) + "</p>" +
         (r.fix ? '<p class="fix">إيه اللي تعمله: ' + esc(r.fix) + "</p>" : "") +
+        '<p class="fix">' + src + " · الوزن: " + r.weight + " (اجتهادي)</p>" +
         "</div></div></div>";
     }).join("");
   }
@@ -197,7 +203,9 @@
       (res.source ? "<dt>طريقة الإدخال</dt><dd>" + esc(res.source) + "</dd>" : "") +
       "</dl></div>" +
 
-      "<h2>الأسباب (" + res.reasons.length + ")</h2>" + reasonsHtml(res) +
+      "<h2>الأسباب (" + res.reasons.length + ")</h2>" +
+      '<p class="small" style="margin:-4px 0 12px">كل سبب مكتوب جنبه مصدره. القواعد والمصادر والأوزان كلها في <a href="#/how">إزاي بنفحص</a> — والأوزان اجتهاد فريق المشروع، مش معيار صناعي.</p>' +
+      reasonsHtml(res) +
 
       (res.positives.length ? '<div class="card"><h3 style="margin-top:0">حاجات شكلها طبيعي</h3><ul class="checklist">' +
         res.positives.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") +

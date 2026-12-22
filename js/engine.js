@@ -124,8 +124,166 @@
     });
   }
 
-  function push(list, sev, weight, title, detail, fix) {
-    list.push({ sev: sev, weight: weight, title: title, detail: detail, fix: fix || "" });
+  // كل قاعدة ومصدرها. الوزن في كل الصفوف اجتهادي من فريق المشروع — مفيش معيار صناعي وراه.
+  var RULES = {
+    impersonation: {
+      name: "تقليد اسم خدمة معروفة",
+      sev: "high", weight: 40, basis: "source",
+      sources: [
+        { label: "FBI IC3 — PSA 220118 (أكواد QR)", url: "https://www.ic3.gov/PSA/2022/PSA220118" },
+        { label: "APWG — Phishing Activity Trends Reports", url: "https://apwg.org/trendsreports/" }
+      ],
+      why: "IC3 بيقول حرفيًا إن الدومين المزيف بيكون شبه المقصود «بحرف غلط أو متبدّل». القاعدة من المصدر، والرقم اجتهادي."
+    },
+    impersonationPath: {
+      name: "اسم خدمة في مسار لينك مش بتاعها",
+      sev: "mid", weight: 22, basis: "source",
+      sources: [
+        { label: "FBI IC3 — PSA 220118", url: "https://www.ic3.gov/PSA/2022/PSA220118" },
+        { label: "Google — Avoid & report phishing emails", url: "https://support.google.com/mail/answer/8253" }
+      ],
+      why: "المصادر بتقول بص على الدومين نفسه مش على الكلام اللي في المسار. الوزن أقل من التقليد الكامل وده اجتهاد."
+    },
+    multiBrand: {
+      name: "أكتر من اسم خدمة في نفس الدومين",
+      sev: "mid", weight: 10, basis: "heuristic",
+      sources: [
+        { label: "Interisle — Phishing Landscape 2026", url: "https://www.cybercrimeinfocenter.org/phishing-landscape-2026" }
+      ],
+      why: "مفيش مصدر بيقول إن ده مؤشر مستقل؛ ده اجتهاد مبني على إن صفحات التصيد بتجمع أسماء خدمات عشان تكسب ثقة."
+    },
+    userinfo: {
+      name: "علامة @ في اللينك",
+      sev: "high", weight: 30, basis: "source",
+      sources: [
+        { label: "RFC 3986 §3.2.1 (userinfo)", url: "https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1" }
+      ],
+      why: "المعيار نفسه بيعرّف الجزء اللي قبل @ كبيانات اعتماد (userinfo)، والمضيف الحقيقي هو اللي بعدها. الوزن اجتهادي."
+    },
+    iphost: {
+      name: "عنوان IP بدل اسم دومين",
+      sev: "high", weight: 30, basis: "heuristic",
+      sources: [
+        { label: "RFC 3986 §3.2.2 (host)", url: "https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2" },
+        { label: "FBI IC3 — PSA 220118", url: "https://www.ic3.gov/PSA/2022/PSA220118" }
+      ],
+      why: "المعيار بيسمح بـIP كمضيف، فالقاعدة نفسها مش مذكورة كمؤشر خطر في أي مصدر — ده اجتهاد: الخدمات الرسمية بتستخدم أسماء مش أرقام."
+    },
+    punycode: {
+      name: "ترميز punycode (xn--)",
+      sev: "high", weight: 26, basis: "source",
+      sources: [
+        { label: "RFC 3492 — Punycode", url: "https://www.rfc-editor.org/rfc/rfc3492" },
+        { label: "ICANN SSAC — IDN Homographs", url: "https://itp.cdn.icann.org/en/files/meetings/presentation-ssac-idn-homograph-22oct18-en.pdf" }
+      ],
+      why: "ICANN/SSAC بيشرح إن الحروف المتشابهة في الدومينات الدولية بتستخدم في التقليد. الوزن اجتهادي."
+    },
+    mixedScript: {
+      name: "خلط حروف من لغات مختلفة",
+      sev: "high", weight: 24, basis: "source",
+      sources: [
+        { label: "Unicode — UTS #39 Unicode Security Mechanisms", url: "https://www.unicode.org/reports/tr39/" }
+      ],
+      why: "UTS #39 بيعرّف كشف خلط النصوص (mixed-script) والحروف المتشابهة (confusables). الوزن اجتهادي."
+    },
+    badTld: {
+      name: "امتداد من امتدادات عالية التصيد",
+      sev: "mid", weight: 20, basis: "source",
+      sources: [
+        { label: "Interisle — Phishing Landscape 2026", url: "https://www.cybercrimeinfocenter.org/phishing-landscape-2026" }
+      ],
+      why: "التقرير بيقيس نسبة التصيد لكل امتداد. قائمتنا ثابتة ومختارة من الامتدادات اللي بتظهر بمعدلات أعلى — الاختيار نفسه اجتهادي."
+    },
+    shortener: {
+      name: "لينك مختصر (الوجهة مخفية)",
+      sev: "mid", weight: 20, basis: "source",
+      sources: [
+        { label: "CSA Singapore — Advisory on Risks of Shortened URLs", url: "https://www.csa.gov.sg/alerts-and-advisories/advisories/advisory-on-risks-of-shortened-urls/" }
+      ],
+      why: "الإرشاد بيقول إن الاختصار بيخفي الوجهة الحقيقية. الوزن اجتهادي."
+    },
+    noHttps: {
+      name: "لينك مكتوب بـ http",
+      sev: "mid", weight: 12, basis: "source",
+      sources: [
+        { label: "web.dev — Why HTTPS matters", url: "https://web.dev/articles/why-https-matters" },
+        { label: "Let's Encrypt — شهادات TLS مجانية", url: "https://letsencrypt.org/" }
+      ],
+      why: "https بيحمي الاتصال من التلاعب، لكن الشهادات مجانية ومتاحة للجميع — يعني https مش دليل نية. عشان كده الوزن منخفض."
+    },
+    noScheme: {
+      name: "لينك مكتوب من غير بروتوكول",
+      sev: "low", weight: 6, basis: "heuristic",
+      sources: [
+        { label: "RFC 3986 — صيغة الـURI", url: "https://www.rfc-editor.org/rfc/rfc3986" }
+      ],
+      why: "ملاحظة على إدخال المستخدم مش على الموقع: إحنا افترضنا http عشان نحلل، ومش بنعرف لو الموقع بيدعم https."
+    },
+    subdomains: {
+      name: "عدد subdomains كبير",
+      sev: "mid", weight: 16, basis: "heuristic",
+      sources: [
+        { label: "Google — Avoid & report phishing emails", url: "https://support.google.com/mail/answer/8253" }
+      ],
+      why: "إرشادات جوجل بتقول بص على الدومين الحقيقي مش على الكلام اللي قبله. عدد الأسماء نفسه مش مؤشر مذكور — الوزن اجتهادي."
+    },
+    fileDownload: {
+      name: "لينك بيحمّل ملف مباشر",
+      sev: "high", weight: 25, basis: "source",
+      sources: [
+        { label: "FBI IC3 — PSA 220118", url: "https://www.ic3.gov/PSA/2022/PSA220118" },
+        { label: "FBI IC3 — PSA 230814 (تطبيقات من برّه المتجر)", url: "https://www.ic3.gov/PSA/2023/PSA230814" }
+      ],
+      why: "IC3 بينصح بعدم تحميل تطبيقات من كود QR أو من برّه المتجر الرسمي. الوزن اجتهادي."
+    },
+    oddPort: {
+      name: "بورت غير معتاد",
+      sev: "mid", weight: 12, basis: "heuristic",
+      sources: [
+        { label: "RFC 3986 §3.2.3 (port)", url: "https://www.rfc-editor.org/rfc/rfc3986#section-3.2.3" }
+      ],
+      why: "المعيار بيسمح بأي بورت؛ القاعدة نفسها مش مؤشر مذكور في أي مصدر — اجتهاد."
+    },
+    longUrl: {
+      name: "لينك أطول من 100 حرف",
+      sev: "low", weight: 8, basis: "heuristic",
+      sources: [],
+      why: "اجتهاد بالكامل. مفيش مصدر بيقول إن الطول لوحده مؤشر خطر."
+    },
+    veryLongUrl: {
+      name: "لينك أطول من 180 حرف",
+      sev: "mid", weight: 18, basis: "heuristic",
+      sources: [],
+      why: "اجتهاد بالكامل. نفس القاعدة بوزن أعلى."
+    },
+    keywords: {
+      name: "كلمات مشبوهة في المسار",
+      sev: "low", weight: 8, basis: "heuristic",
+      sources: [
+        { label: "APWG — Phishing Activity Trends Reports", url: "https://apwg.org/trendsreports/" }
+      ],
+      why: "كلمات زي login/verify شائعة في صفحات التصيد، لكنها موجودة في مواقع شريفة كتير. الوزن منخفض وده اجتهاد."
+    },
+    hyphens: {
+      name: "شرطات كتيرة في اسم الدومين",
+      sev: "low", weight: 8, basis: "heuristic",
+      sources: [],
+      why: "اجتهاد. مفيش مصدر مباشر للقاعدة دي."
+    }
+  };
+
+  function push(list, id, title, detail, fix) {
+    var meta = RULES[id] || {};
+    list.push({
+      rule: id,
+      ruleName: meta.name || "",
+      sev: meta.sev || "low",
+      weight: typeof meta.weight === "number" ? meta.weight : 0,
+      basis: meta.basis || "heuristic",
+      sources: meta.sources || [],
+      why: meta.why || "",
+      title: title, detail: detail, fix: fix || ""
+    });
   }
 
   function analyze(rawInput, opts) {
@@ -161,26 +319,26 @@
 
     // 1) النص اللي قبل @ — المتصفح بيتجاهله
     if (hasUserinfo || input.indexOf("@") !== -1) {
-      push(reasons, "high", 30, "اللينك فيه علامة @",
+      push(reasons, "userinfo", "اللينك فيه علامة @",
         "أي حاجة قبل @ بتتجاهلها المتصفح، والدومين الحقيقي هو اللي بعد @. الحيلة دي بتخلي اللينك يبان كأنه موقع تاني: " + (u.username ? "@" + u.username + "…" : ""),
         "اتأكد إنك بتقرا الجزء اللي بعد @ بس: " + registrable);
     }
 
     // 2) الدومين IP
     if (isIp) {
-      push(reasons, "high", 30, "الدومين عنوان IP مش اسم موقع",
+      push(reasons, "iphost", "الدومين عنوان IP مش اسم موقع",
         "الموقع الحقيقي بيربط اسم سهل زي fawry.com، نادر جدًا إن خدمة معروفة تطلب منك تدخل على أرقام زي " + host + ".",
         "لو الخدمة معروفة، اكتب اسمها في جوجل وادخل من نتيجة البحث الرسمية.");
     }
 
     // 3) punycode وحروف مش لاتينية
     if (isPunycode) {
-      push(reasons, "high", 26, "الدومين مكتوب بترميز خاص (xn--)",
+      push(reasons, "punycode", "الدومين مكتوب بترميز خاص (xn--)",
         "الدومين ده بيستخدم حروف مش لاتينية بتشبه الحروف العادية. لما نفتحه بيبان: " + decodedHost + " — وده أسلوب مشهور في تقليد أسماء المواقع والخدمات.",
         "اقرا الدومين بحروفه الحقيقية قبل أي إدخال بيانات.");
     }
     if (mixedScript) {
-      push(reasons, "high", 24, "الدومين فيه حروف من لغات مختلفة",
+      push(reasons, "mixedScript", "الدومين فيه حروف من لغات مختلفة",
         "خلط حروف لاتينية مع حروف روسية/يونانية بيدّي شكل قريب من اسم مشهور، وهو مؤشر تقليد. الشكل الحقيقي: " + decodedHost,
         "اكتب اسم الموقع بنفسك بدل ما تفتح اللينك.");
     }
@@ -229,37 +387,37 @@
         typo: "اسم الدومين قريب جدًا من اسم الخدمة بحرف زيادة أو ناقص أو مختلف — ده تقليد (typosquatting).",
         path: "اسم الخدمة موجود في مسار اللينك، لكن الدومين نفسه مش بتاعها."
       }[top.how] || "الدومين فيه اسم خدمة معروفة لكنه مش الدومين الرسمي.";
-      push(reasons, "high", top.how === "path" ? 22 : 40,
+      push(reasons, top.how === "path" ? "impersonationPath" : "impersonation",
         "الدومين بيقلّد " + top.name,
         howText + " الدومين اللي اتحلل: " + registrable + "." + (officialHit ? "" : " الدومين الرسمي المسجّل عندنا: " + (((brands.filter(function (x) { return x.name === top.name; })[0] || {}).official || []).join(" أو ") || "غير مسجّل في قائمتنا")),
         "لو محتاج الخدمة دي، اكتب اسمها في جوجل أو افتح تطبيقها الرسمي.");
       if (impersonations.length > 1) {
-        push(reasons, "mid", 10, "أكتر من اسم خدمة معروفة في نفس الدومين",
+        push(reasons, "multiBrand", "أكتر من اسم خدمة معروفة في نفس الدومين",
           "الدومين بيلمّ أسماء خدمات مختلفة في نفس المكان — أسلوب شائع في صفحات بتجمع أسماء بنوك ومحافظ عشان تكسب ثقة.");
       }
     }
 
     // 5) امتداد مشبوه
     if (BAD_TLDS.indexOf(tld) !== -1) {
-      push(reasons, "mid", 20, "امتداد الدومين (" + tld + ") من الامتدادات اللي بيتستخدم كتير في النصب",
+      push(reasons, "badTld", "امتداد الدومين (" + tld + ") من الامتدادات اللي بيتستخدم كتير في النصب",
         "الامتدادات دي رخيصة وسهلة التسجيل، وبتظهر كتير في صفحات نصب. ده مش دليل لوحده، لكنه مؤشر.",
         "شوف الدومين نفسه مين مالكه قبل أي تعامل.");
     }
 
     // 6) اختصارات اللينك
     if (isShortener) {
-      push(reasons, "mid", 20, "ده لينك مختصر (" + registrable + ")",
+      push(reasons, "shortener", "ده لينك مختصر (" + registrable + ")",
         "اللينك المختصر بيخفي الوجهة الحقيقية. أداتنا مش بتتبع التحويلات، فمش هنعرف نوصل للوجهة من غير ما تفتحه.",
         "لو مش عارف مين اللي بعت اللينك، متفتحوش. أو اطلب من المرسل اللينك الأصلي.");
     }
 
     // 7) HTTPS
     if (!isHttps && p.explicitScheme) {
-      push(reasons, "mid", 12, "اللينك مكتوب بـ http مش https",
+      push(reasons, "noHttps", "اللينك مكتوب بـ http مش https",
         "اللينك نفسه بيقول إن الاتصال غير مشفّر. أي بيانات تكتبها على الموقع ده ممكن تكون مكشوفة على الشبكة.",
         "متدخلش بيانات أو كلمات سر على موقع مش https.");
     } else if (!isHttps) {
-      push(reasons, "low", 6, "اللينك مكتوب من غير بروتوكول",
+      push(reasons, "noScheme", "اللينك مكتوب من غير بروتوكول",
         "إحنا حللناه على أساس http عشان نقدر نقراه، لكن ده مش معناه إن الموقع مش بيدعم https — الأداة مش بتفتح اللينك عشان تتأكد.",
         "الأفضل تكتب اللينك كامل بـhttps:// قبل ما تفتحه.");
     } else {
@@ -268,16 +426,16 @@
 
     // 8) طول اللينك + عدد الـsubdomains
     if (totalLen > 180) {
-      push(reasons, "mid", 18, "اللينك طويل جدًا (" + totalLen + " حرف)",
+      push(reasons, "veryLongUrl", "اللينك طويل جدًا (" + totalLen + " حرف)",
         "اللينكات الطويلة بتستخدم عشان تخبي الجزء المهم أو تخلط العين. بص على الدومين الأول بس.");
     } else if (totalLen > 100) {
-      push(reasons, "low", 8, "اللينك أطول من العادي (" + totalLen + " حرف)",
+      push(reasons, "longUrl", "اللينك أطول من العادي (" + totalLen + " حرف)",
         "مش خطر لوحده، بس بيصعّب إنك تشوف الدومين الحقيقي.");
     } else {
       positives.push("طول اللينك طبيعي (" + totalLen + " حرف)");
     }
     if (subCount >= 3) {
-      push(reasons, "mid", 16, "الدومين فيه " + subCount + " subdomains",
+      push(reasons, "subdomains", "الدومين فيه " + subCount + " subdomains",
         "الأسماء المتداخلة (a.b.c.example.com) حيلة بتخلي اسم الخدمة يبان في اللينك وهو مش الدومين الحقيقي. الدومين الحقيقي: " + registrable);
     } else if (subCount >= 1) {
       positives.push("فيه " + subCount + " subdomain — طبيعي");
@@ -285,7 +443,7 @@
 
     // 9) بورت غريب
     if (u.port && u.port !== "80" && u.port !== "443") {
-      push(reasons, "mid", 12, "اللينك بيستخدم بورت غير معتاد (" + u.port + ")",
+      push(reasons, "oddPort", "اللينك بيستخدم بورت غير معتاد (" + u.port + ")",
         "المواقع العادية بتشتغل على 443 (https) أو 80. بورت مخصص غالبًا بيبقى سيرفر شخصي أو أداة تحكم.",
         "متدخلش بيانات على بورت غريب.");
     }
@@ -293,7 +451,7 @@
     // 10) ملف بيتحمّل
     var extMatch = pathQuery.toLowerCase().match(/\.([a-z0-9]{2,4})(?:$|[?#])/);
     if (extMatch && DANGEROUS_EXT.indexOf(extMatch[1]) !== -1) {
-      push(reasons, "high", 25, "اللينك بيحمّل ملف (" + extMatch[1] + ")",
+      push(reasons, "fileDownload", "اللينك بيحمّل ملف (" + extMatch[1] + ")",
         "لينكات التحميل المباشر لأبلكيشن أو ملف مضغوط من مصدر مش معروف من أشهر طرق تثبيت برامج ضارة على الموبايل والكمبيوتر.",
         "نزّل تطبيقاتك من المتجر الرسمي بس.");
     }
@@ -301,7 +459,7 @@
     // 11) كلمات مشبوهة
     var wordHits = SUSPICIOUS_WORDS.filter(function (w) { return pathQuery.toLowerCase().indexOf(w) !== -1; });
     if (wordHits.length) {
-      push(reasons, "low", 8, "فيه كلمات في المسار بتتكرر في صفحات النصب (" + wordHits.slice(0, 3).join("، ") + ")",
+      push(reasons, "keywords", "فيه كلمات في المسار بتتكرر في صفحات النصب (" + wordHits.slice(0, 3).join("، ") + ")",
         "كلمات زي login/verify/تأكيد بتتستخدم في صفحات بتقلد تسجيل الدخول. الكلمة لوحدها مش دليل — المهم الدومين.",
         "بص على الدومين، مش على الكلام اللي في آخر اللينك.");
     }
@@ -310,7 +468,7 @@
     var mainLabel = registrable.split(".")[0] || "";
     var hyphenCount = (mainLabel.match(/-/g) || []).length;
     if (hyphenCount >= 2) {
-      push(reasons, "low", 8, "اسم الدومين فيه " + hyphenCount + " شرطات",
+      push(reasons, "hyphens", "اسم الدومين فيه " + hyphenCount + " شرطات",
         "الدومينات اللي فيها شرطات كتيرة بتتسجل بسرعة للنصب، لكن شرطات عادية موجودة في مواقع شريفة كمان.");
     }
 
@@ -364,7 +522,7 @@
     };
   }
 
-  var api = { analyze: analyze, classify: classify, registrableDomain: registrableDomain, levenshtein: levenshtein, decodeHost: decodeHost, SHORTENERS: SHORTENERS, BAD_TLDS: BAD_TLDS };
+  var api = { analyze: analyze, RULES: RULES, classify: classify, registrableDomain: registrableDomain, levenshtein: levenshtein, decodeHost: decodeHost, SHORTENERS: SHORTENERS, BAD_TLDS: BAD_TLDS };
   root.EfhasEngine = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

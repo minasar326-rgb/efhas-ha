@@ -33,6 +33,24 @@
 
 كل مؤشر له وزن، والمجموع (من 100) بيتحول لتصنيف: مفيش مؤشرات / متوسط / عالي.
 
+## المنهجية والمصادر
+
+كل قاعدة في المحرك (`js/engine.js` → `RULES`) مكتوب جنبها مصدرها، ووزنها، وسبب الوزن. الجدول كامل في صفحة `#/how` وفي صفحة النتيجة جنب كل سبب.
+
+| القاعدة | المصدر |
+|---|---|
+| تقليد اسم خدمة معروفة | [FBI IC3 PSA 220118](https://www.ic3.gov/PSA/2022/PSA220118)، [APWG Trends](https://apwg.org/trendsreports/) |
+| علامة @ في اللينك | [RFC 3986 §3.2.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1) |
+| punycode / xn-- | [RFC 3492](https://www.rfc-editor.org/rfc/rfc3492)، [ICANN SSAC — IDN Homographs](https://itp.cdn.icann.org/en/files/meetings/presentation-ssac-idn-homograph-22oct18-en.pdf) |
+| خلط حروف لغات | [Unicode UTS #39](https://www.unicode.org/reports/tr39/) |
+| امتدادات عالية التصيد | [Interisle — Phishing Landscape 2026](https://www.cybercrimeinfocenter.org/phishing-landscape-2026) |
+| اختصار اللينك | [CSA Singapore — Risks of Shortened URLs](https://www.csa.gov.sg/alerts-and-advisories/advisories/advisory-on-risks-of-shortened-urls/) |
+| غياب https | [web.dev — Why HTTPS matters](https://web.dev/articles/why-https-matters)، [Let's Encrypt](https://letsencrypt.org/) |
+| ملفات للتحميل | [FBI IC3 PSA 230814](https://www.ic3.gov/PSA/2023/PSA230814) |
+| الدومين الحقيقي / subdomains | [Google — Avoid & report phishing emails](https://support.google.com/mail/answer/8253)، [Microsoft — Protect yourself from online scams](https://support.microsoft.com/en-us/support/protect-yourself-from-online-scams-and-attacks) |
+
+**الأوزان اجتهاد فريق المشروع** — مفيش معيار صناعي معتمد ورا الأرقام، ومفيش جهة خارجية راجعتها. القواعد اللي ملهاش مصدر مباشر (طول اللينك، الشرطات، البورت) مكتوب عليها «مفيش مصدر مباشر» في الجدول.
+
 ## اللي مش بتعمله (مكتوب جوه الموقع كمان)
 
 - مش بتفتح اللينك ولا بتتبعه.
