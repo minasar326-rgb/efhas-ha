@@ -331,3 +331,21 @@ details.card .answer{padding:0 20px 18px;color:var(--ink-2);font-size:14.5px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.site-head,.site-foot,.btn,.quick,.nav-toggle{display:none}main{padding:0}}
+
+/* ---------- قسم سمعة اللينك (VirusTotal) ---------- */
+.rep-card { border-inline-start: 4px solid #d8e3ea; }
+.rep-card.good { border-inline-start-color: #1f8a54; }
+.rep-card.warn { border-inline-start-color: #b8791a; }
+.rep-card.bad { border-inline-start-color: #c0392b; }
+.rep-headline { font-size: 20px; font-weight: 800; margin: 4px 0 12px; }
+.rep-headline.good { color: #1f8a54; }
+.rep-headline.warn { color: #b8791a; }
+.rep-headline.bad { color: #c0392b; }
+.rep-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rep-stat { background: #f4f8fb; border: 1px solid #d8e3ea; border-radius: 12px; padding: 10px 8px; text-align: center; }
+.rep-stat .rep-num { display: block; font-size: 22px; font-weight: 800; }
+.rep-stat .rep-lbl { display: block; font-size: 12px; color: var(--ink-2, #5b6b76); margin-top: 2px; }
+.rep-stat.bad .rep-num { color: #c0392b; }
+.rep-stat.warn .rep-num { color: #b8791a; }
+.rep-stale { color: #b8791a; font-weight: 700; }
+@media (max-width: 560px) { .rep-stats { grid-template-columns: repeat(2, 1fr); } }

@@ -102,14 +102,15 @@
   }
 
   function limitsHtml() {
-    return '<div class="note"><p><strong>اللي الفحص ده ما شافهوش:</strong> الأداة ما فتحتش اللينك، ما تبعتش التحويلات، ما سألتش أي قاعدة بيانات للسمعة، وما فحصتش الملفات. ' +
-      "يعني ممكن يكون لينك شكلعادي وموقعه نفسه مخترق، أو لينك مختصر مخبّي وجهة وحشة.</p>" +
+    return '<div class="note"><p><strong>اللي الفحص ده ما شافهوش:</strong> الأداة ما فتحتش اللينك، ما تبعتش التحويلات، وما فحصتش الملفات. ' +
+      "سمعة اللينك بتيجي من VirusTotal (فوق)، ودي بتقول رأي محركات فيروسات في اللينك — مش شكل الموقع ولا نيته. " +
+      "يعني ممكن يكون لينك شكله عادي وموقعه نفسه مخترق، أو لينك مختصر مخبّي وجهة وحشة.</p>" +
       '<p class="small">التفاصيل الكاملة: <a href="#/how">إزاي بنفحص</a></p></div>';
   }
   function externalChecksHtml(res) {
     var u = encodeURIComponent(res.analyzedUrl);
-    return '<div class="card"><h3 style="margin-top:0">تحب تتأكد بنفسك؟</h3>' +
-      '<p class="small">الأدوات دي بتفتح اللينك على سيرفرات طرف تالت (مش عندنا). أول ما تدوس، اللينك بيتبعتلهم — القرار ليك.</p>' +
+    return '<div class="card"><h3 style="margin-top:0">تحب تشوف تقارير تانية بنفسك؟</h3>' +
+      '<p class="small">الأدوات دي بتفتح اللينك على سيرفرات طرف تالت (مش عندنا). أول ما تدوس، اللينك بيتبعتلهم — القرار ليك. تقرير VirusTotal اللي فوق إحنا اللي جبناه.</p>' +
       '<div class="row">' +
       '<a class="btn ghost small" target="_blank" rel="noopener noreferrer" href="https://www.virustotal.com/gui/search/' + u + '">VirusTotal</a>' +
       '<a class="btn ghost small" target="_blank" rel="noopener noreferrer" href="https://urlscan.io/livescan/?url=' + u + '">urlscan.io</a>' +
@@ -123,7 +124,7 @@
       '<div class="eyebrow">هاكاثون صناع المستقبل الرقمي</div>' +
       "<h1>قبل ما تدوس على لينك، افحصه</h1>" +
       '<p class="lead">الصق لينك أو امسح كود QR، والأداة تقرا شكل اللينك وتقولك مؤشرات الخطر اللي فيه وليه. ' +
-      "الفحص كله في متصفحك، ومفيش أي بيانات بتطلع من جهازك.</p>" +
+      "وبتضيف رأي محركات VirusTotal في اللينك نفسه. تحليل الشكل بيحصل في متصفحك.</p>" +
       '<form id="homeForm" novalidate>' +
       '<div class="scanbar">' +
       '<label for="homeUrl" style="position:absolute;inset-inline-start:-9999px">اللينك</label>' +
@@ -151,8 +152,8 @@
       '<a class="tile" href="#/history"><b>آخر اللي فحصته</b><span>سجل محلي على جهازك بس — بيتحذف في أي وقت.</span></a>' +
       "</div>" +
 
-      '<div class="note" style="margin-top:16px"><p><strong>بصراحة:</strong> دي أداة قواعد ثابتة (rules) — مش ذكاء اصطناعي، ومش بتكشف كل النصب. ' +
-      'بتحلل شكل اللينك بس، والحكم النهائي ليك. <a href="#/how">المنهجية والمصادر كاملة</a>.</p></div>';
+      '<div class="note" style="margin-top:16px"><p><strong>بصراحة:</strong> القواعد ثابتة (rules) — مش ذكاء اصطناعي، ومش بتكشف كل النصب. ' +
+      'بتحلل شكل اللينك، وبتضيف سمعة من VirusTotal، والحكم النهائي ليك. <a href="#/how">المنهجية والمصادر كاملة</a>.</p></div>';
   }
 
   /* ---------- 2) الفحص ---------- */
@@ -176,6 +177,7 @@
       "<li><strong>المقارنة بخدمات معروفة:</strong> بنقارن الدومين بقائمة خدمات مصرية (بنوك، محافظ، فوري، إنستاباي، شحن) وبنكشف التقليد بحرف زيادة أو ناقص.</li>" +
       "<li><strong>قواعد إضافية:</strong> امتدادات مشبوهة، اختصارات اللينك، وجود https، طول اللينك، عدد الـsubdomains، ملفات للتحميل.</li>" +
       "<li><strong>الجمع:</strong> كل مؤشر له وزن، والمجموع بيتحوّل لدرجة من 100 وتصنيف: مفيش مؤشرات / متوسط / عالي.</li>" +
+      "<li><strong>سمعة اللينك:</strong> بعد كده الصفحة بتسأل سيرفر المشروع (Cloudflare Worker) عن تقرير VirusTotal للينك، وبتعرض عدد المحركات اللي كشفته وتاريخ آخر تحليل. لو الخدمة مش متاحة أو الحد خلص، الصفحة بتقول كده وبتكمل بتحليل الشكل.</li>" +
       "</ol>" +
       limitsHtml() +
       '<p class="small">قائمة الخدمات اللي بنقارن بيها ظاهرة كلها في <a href="#/brands">صفحة الخدمات</a>.</p>';
@@ -199,6 +201,7 @@
     }
     var lc = levelClass(res.level);
     return verdictHtml(res) +
+      '<div id="repBox" style="margin-top:16px"></div>' +
       '<div class="card" style="margin-top:16px">' +
       '<div class="eyebrow">اللينك اللي اتحلل حرفيًا</div>' +
       '<div class="url-box mono">' + esc(res.analyzedUrl) + "</div>" +
@@ -328,6 +331,9 @@
       del.textContent = "اتحذف ✓";
       del.disabled = true;
     });
+    if (route.path === "/result" && state.lastResult && window.EfhasReputation) {
+      window.EfhasReputation.mount(state.lastResult.analyzedUrl);
+    }
     if (route.path === "/qr") window.EfhasViews.bindQr(state, runScan, showResult, showMsg);
     if (route.path === "/history") window.EfhasViews.bindHistory(state, render);
   }
