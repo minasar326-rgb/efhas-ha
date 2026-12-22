@@ -269,12 +269,12 @@
       if (sum) sum.textContent = "سجل التسجيل (RDAP) بيقول إن اسم الدومين ده مش متسجل خالص، فمفيش موقع حقيقي ممكن يكون وراه. الفحص المحلي لشكل اللينك مبقاش هو المهم هنا.";
       if (gauge) gauge.style.setProperty("--v", "100");
       if (gspan) gspan.innerHTML = "100<small>من 100</small>";
-    } else if (r.registered === true && r.dns && r.dns.status === 3) {
+    } else if (r.registered === true && r.dns && (r.dns.status === 3 || r.dns.status === 2)) {
       v.classList.remove("low");
       v.classList.add("mid");
       if (lbl) lbl.textContent = "الدومين مش بيرد";
       if (h1) h1.textContent = "الدومين مسجل بس مش شغال دلوقتي";
-      if (sum) sum.textContent = "الاسم متسجل، لكن مفيش سجل DNS بيرد عليه (NXDOMAIN). لينك على دومين مش شغال مش هيفتحلك حاجة حقيقية — وممكن يكون جديد أو متوقف.";
+      if (sum) sum.textContent = "الاسم متسجل، لكن مفيش سجل DNS بيرد عليه دلوقتي. لينك على دومين مش شغال مش هيفتحلك حاجة حقيقية — وممكن يكون جديد أو متوقف.";
     }
   }
 
