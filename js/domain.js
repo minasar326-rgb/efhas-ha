@@ -168,7 +168,12 @@
     box.innerHTML = loadingHtml(host);
     (PREFER_WORKER ? viaWorker(host) : Promise.resolve(null)).then(function (res) {
       if (res) return res;
-      return viaDirect(host);
+      return viaDirect(host).then(function (r) {
+        // محاولة تانية سريعة لو الخدمة مردتش خالص (مش تغيير في القواعد، بس صبر أكتر)
+        var dead = !r || ((r.registered === null || typeof r.registered === "undefined") && !r.dns);
+        if (!dead) return r;
+        return viaDirect(host).catch(function () { return r; });
+      });
     }).then(function (r) {
       box.innerHTML = resultHtml(host, r);
       if (typeof onResult === "function") { try { onResult(r); } catch (e) {} }
