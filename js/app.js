@@ -155,7 +155,7 @@
       '<button type="button" data-try="https://bit.ly/3xample">bit.ly</button>' +
       "</div>" +
       '<p class="trustline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>' +
-      "تحليل الشكل في المتصفح من غير أي طلب شبكة. أي طلب بيحصل بس لما إنت تدوس عليه.</p>" +
+      "اللصق وفك الكود محليين تمامًا. لما تدوس «افحص اللينك»: اسم الدومين بس بيتبعت لـCloudflare DNS وسجل RDAP — مش اللينك كامل.</p>" +
       '<div class="steps-strip">' +
       "<div><b>١. بنقرا اللينك</b><span>بنستخرج الدومين الحقيقي من غير ما نفتح اللينك، وبنفك أي ترميز مخفي زي punycode.</span></div>" +
       "<div><b>٢. بنطبّق قواعد موثقة</b><span>تقليد خدمات مصرية، حروف متشابهة، IP بدل دومين، اختصارات، امتدادات مشبوهة — كل قاعدة بمصدرها.</span></div>" +
@@ -178,6 +178,7 @@
       '<div class="card"><form id="scanForm" novalidate>' +
       '<label class="field" for="scanUrl">اللينك أو النص اللي عايز تفحصه</label>' +
       '<textarea class="input" id="scanUrl" name="url" spellcheck="false" placeholder="https://example.com/path?x=1"></textarea>' +
+      '<p class="hint" style="margin:12px 0 0">اللصق لوحده محلي تمامًا. لما تدوس «افحص اللينك»: اسم الدومين بس بيتبعت لـCloudflare DNS وسجل RDAP عشان نتأكد إنه مسجل — مش اللينك كامل ولا المسار.</p>' +
       '<div class="row" style="margin-top:12px"><button class="btn" type="submit">افحص اللينك</button>' +
       '<button class="btn ghost" type="button" id="scanPaste">الصق من الحافظة</button>' +
       '<a class="btn ghost" href="#/qr">امسح QR بدل كده</a></div>' +

@@ -71,7 +71,8 @@
       "<strong>اللينك هيتبعت لسيرفر المشروع (Cloudflare Worker) ومنه لـVirusTotal</strong>.</p>" +
       '<div class="row"><button class="btn" type="button" data-rep-go>افحص السمعة على VirusTotal</button>' +
       '<a class="btn ghost" href="#/privacy">إيه اللي بيتبعت بالظبط؟</a></div>' +
-      '<p class="small" style="margin:12px 0 0">مفيش أي حاجة بتتبعت أوتوماتيك — الطلب بيحصل بس لما تدوس الزرار ده.</p>'
+      '<p class="small" style="margin:12px 0 0">مفيش أي حاجة بتتبعت أوتوماتيك — الطلب بيحصل بس لما تدوس الزرار ده.</p>' +
+      '<p class="small" style="margin:8px 0 0;color:var(--high)"><strong>تحذير:</strong> الزرار ده بيبعت <strong>اللينك كامل</strong> لـVirusTotal. متبعتهوش لو فيه باسورد أو توكن أو لينك استرجاع حساب — الجزء الحساس ده مش محتاجينه عشان نحلل شكل اللينك.</p>'
     );
   }
 
